@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { DEFAULT_TREE, DEFAULT_USER, getTheme } from '../store/treeConfig';
+import { getSharedTreeFromUrl } from '../utils/share';
 
 const STORAGE_KEY = 'navidad-lumen-v1';
 
@@ -18,13 +19,23 @@ function loadState() {
 }
 
 export default function useTreeStore() {
-  const [tree, setTree] = useState(() => loadState().tree);
-  const [user, setUser] = useState(() => loadState().user);
+  const sharedFromUrl = getSharedTreeFromUrl();
 
-  // Persistencia
+  const [tree, setTree] = useState(() => {
+    if (sharedFromUrl) {
+      return { ...DEFAULT_TREE, ...sharedFromUrl };
+    }
+    return loadState().tree;
+  });
+
+  const [user, setUser] = useState(() => loadState().user);
+  const [isSharedView, setIsSharedView] = useState(!!sharedFromUrl);
+
+  // Persistencia solo cuando no estamos en modo compartido
   useEffect(() => {
+    if (isSharedView) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ tree, user }));
-  }, [tree, user]);
+  }, [tree, user, isSharedView]);
 
   const theme = getTheme(tree.theme);
 
@@ -35,7 +46,6 @@ export default function useTreeStore() {
   const setTheme = useCallback(
     (themeId) => {
       const t = getTheme(themeId);
-      // Si es premium y el usuario no lo es, no permitimos
       if (t.premium && !user.isPremium) return false;
       updateTree({ theme: themeId });
       return true;
@@ -48,36 +58,49 @@ export default function useTreeStore() {
   }, []);
 
   const spendStars = useCallback((amount) => {
+    let success = false;
     setUser((prev) => {
       if (prev.stars < amount) return prev;
+      success = true;
       return { ...prev, stars: prev.stars - amount };
     });
-    return user.stars >= amount;
-  }, [user.stars]);
+    return success;
+  }, []);
 
   const unlockPremium = useCallback(() => {
     setUser((prev) => ({ ...prev, isPremium: true }));
   }, []);
 
-  // Simulación de compra de estrellas (luego será Stripe)
   const buyStars = useCallback(
     (pack) => {
-      // packs: { id, stars, price }
       addStars(pack.stars);
       return true;
     },
     [addStars]
   );
 
+  const exitSharedView = useCallback(() => {
+    // Volvemos al árbol del usuario
+    const saved = loadState();
+    setTree(saved.tree);
+    setIsSharedView(false);
+    // Limpiamos la URL
+    const url = new URL(window.location.href);
+    url.searchParams.delete('tree');
+    window.history.replaceState({}, '', url.pathname + url.search);
+  }, []);
+
   return {
     tree,
     user,
     theme,
+    isSharedView,
     updateTree,
     setTheme,
     addStars,
     spendStars,
     unlockPremium,
     buyStars,
+    exitSharedView,
   };
 }

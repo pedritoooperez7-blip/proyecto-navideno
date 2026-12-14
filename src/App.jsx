@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyRound, Heart, Sparkles } from 'lucide-react';
+import { KeyRound, Heart, Sparkles, Share2 } from 'lucide-react';
 import Header from './components/Header';
 import Scene from './components/Scene';
 import FallbackTree from './components/FallbackTree';
 import Snow from './components/Snow';
 import CustomizePanel from './components/CustomizePanel';
+import SharedView from './components/SharedView';
 import useWebGL from './hooks/useWebGL';
 import useTreeStore from './hooks/useTreeStore';
+import { buildShareUrl } from './utils/share';
 import { texts } from './i18n';
 
 const primaryBtn =
@@ -32,10 +34,13 @@ export default function App() {
     tree,
     user,
     theme,
+    isSharedView,
     updateTree,
     setTheme,
+    spendStars,
     buyStars,
     unlockPremium,
+    exitSharedView,
   } = useTreeStore();
 
   useEffect(() => {
@@ -76,13 +81,36 @@ export default function App() {
   };
 
   const handleUnlockPremium = () => {
-    // Simulación: desbloqueamos Premium gastando estrellas o directamente
     unlockPremium();
     setStatusMsg(
       lang === 'es'
         ? 'Premium desbloqueado (simulado). ¡Disfruta de todos los temas!'
         : 'Premium unlocked (simulated). Enjoy all themes!'
     );
+  };
+
+  const handleShare = async () => {
+    const url = buildShareUrl(tree);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: lang === 'es' ? 'Mi árbol de Navidad' : 'My Christmas tree',
+          text:
+            tree.message ||
+            (lang === 'es'
+              ? 'Te he creado un árbol de Navidad'
+              : 'I created a Christmas tree for you'),
+          url,
+        });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setStatusMsg(
+          lang === 'es' ? 'Enlace copiado al portapapeles' : 'Link copied to clipboard'
+        );
+      }
+    } catch {
+      // usuario canceló o error
+    }
   };
 
   return (
@@ -103,104 +131,123 @@ export default function App() {
           onOpenStars={() => setPanelOpen(true)}
         />
 
-        <main className="flex flex-1 flex-col items-center text-center">
-          <section className="mt-6 animate-fadeUp sm:mt-10">
-            <p className="font-sans text-xs uppercase tracking-[0.3em] text-[#8a6a2f]">
-              {t.kicker}
-            </p>
-            <h1 className="mt-3 font-serif text-4xl font-light leading-tight sm:text-6xl">
-              {t.title}
-            </h1>
-            <p className="mx-auto mt-4 max-w-md font-sans text-base leading-relaxed text-forest/75">
-              {t.subtitle}
-            </p>
-          </section>
+        {isSharedView ? (
+          <SharedView
+            t={t}
+            lang={lang}
+            theme={theme}
+            tree={tree}
+            hasWebGL={hasWebGL}
+            userStars={user.stars}
+            onSpendStars={spendStars}
+            onCreateOwn={exitSharedView}
+          />
+        ) : (
+          <main className="flex flex-1 flex-col items-center text-center">
+            <section className="mt-6 animate-fadeUp sm:mt-10">
+              <p className="font-sans text-xs uppercase tracking-[0.3em] text-[#8a6a2f]">
+                {t.kicker}
+              </p>
+              <h1 className="mt-3 font-serif text-4xl font-light leading-tight sm:text-6xl">
+                {t.title}
+              </h1>
+              <p className="mx-auto mt-4 max-w-md font-sans text-base leading-relaxed text-forest/75">
+                {t.subtitle}
+              </p>
+            </section>
 
-          {/* Mensaje del árbol */}
-          {tree.message && (
-            <p className="mt-4 max-w-sm rounded-2xl bg-white/60 px-4 py-2 text-sm italic text-forest/80 animate-fadeUp">
-              “{tree.message}”
-            </p>
-          )}
-
-          <div className="mt-4 w-full max-w-xl animate-fadeUp [animation-delay:150ms]">
-            {hasWebGL ? (
-              <Scene
-                t={t}
-                theme={theme}
-                lightIntensity={tree.lightIntensity}
-              />
-            ) : (
-              <FallbackTree t={t} />
-            )}
-          </div>
-
-          <div className="mt-6 flex w-full flex-col items-center gap-4 animate-fadeUp [animation-delay:300ms]">
-            <button
-              type="button"
-              className={primaryBtn}
-              onClick={() => setPanelOpen(true)}
-            >
-              <Sparkles size={18} aria-hidden="true" />
-              {t.cta}
-            </button>
-
-            <div className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                className={secondaryBtn}
-                aria-expanded={codeOpen}
-                aria-controls="access-code"
-                onClick={() => setCodeOpen((o) => !o)}
-              >
-                <KeyRound size={16} aria-hidden="true" />
-                {t.code}
-              </button>
-
-              <a
-                href="https://example.com/donar"
-                target="_blank"
-                rel="noreferrer"
-                className={secondaryBtn}
-              >
-                <Heart size={16} aria-hidden="true" />
-                {t.donate}
-              </a>
-            </div>
-
-            {codeOpen && (
-              <form
-                id="access-code"
-                onSubmit={handleCodeSubmit}
-                className="flex w-full max-w-sm gap-2"
-              >
-                <label htmlFor="code" className="sr-only">
-                  {t.codePh}
-                </label>
-                <input
-                  id="code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder={t.codePh}
-                  autoComplete="off"
-                  className="min-w-0 flex-1 rounded-full border border-forest/20 bg-white/80 px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/30"
-                />
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#8a6a2f] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#725625] active:scale-95"
-                >
-                  {t.codeSubmit}
-                </button>
-              </form>
-            )}
-
-            {statusMsg && (
-              <p role="status" className="text-sm text-forest/80">
-                {statusMsg}
+            {tree.message && (
+              <p className="mt-4 max-w-sm rounded-2xl bg-white/60 px-4 py-2 text-sm italic text-forest/80 animate-fadeUp">
+                “{tree.message}”
               </p>
             )}
-          </div>
-        </main>
+
+            <div className="mt-4 w-full max-w-xl animate-fadeUp [animation-delay:150ms]">
+              {hasWebGL ? (
+                <Scene t={t} theme={theme} lightIntensity={tree.lightIntensity} />
+              ) : (
+                <FallbackTree t={t} />
+              )}
+            </div>
+
+            <div className="mt-6 flex w-full flex-col items-center gap-4 animate-fadeUp [animation-delay:300ms]">
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  className={primaryBtn}
+                  onClick={() => setPanelOpen(true)}
+                >
+                  <Sparkles size={18} aria-hidden="true" />
+                  {t.cta}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-2 rounded-full border border-forest/20 bg-white/80 px-5 py-3.5 text-sm font-medium text-forest transition hover:bg-white"
+                >
+                  <Share2 size={17} />
+                  {lang === 'es' ? 'Compartir' : 'Share'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  className={secondaryBtn}
+                  aria-expanded={codeOpen}
+                  aria-controls="access-code"
+                  onClick={() => setCodeOpen((o) => !o)}
+                >
+                  <KeyRound size={16} aria-hidden="true" />
+                  {t.code}
+                </button>
+
+                <a
+                  href="https://example.com/donar"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={secondaryBtn}
+                >
+                  <Heart size={16} aria-hidden="true" />
+                  {t.donate}
+                </a>
+              </div>
+
+              {codeOpen && (
+                <form
+                  id="access-code"
+                  onSubmit={handleCodeSubmit}
+                  className="flex w-full max-w-sm gap-2"
+                >
+                  <label htmlFor="code" className="sr-only">
+                    {t.codePh}
+                  </label>
+                  <input
+                    id="code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder={t.codePh}
+                    autoComplete="off"
+                    className="min-w-0 flex-1 rounded-full border border-forest/20 bg-white/80 px-4 py-2.5 text-sm outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/30"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[#8a6a2f] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#725625] active:scale-95"
+                  >
+                    {t.codeSubmit}
+                  </button>
+                </form>
+              )}
+
+              {statusMsg && (
+                <p role="status" className="text-sm text-forest/80">
+                  {statusMsg}
+                </p>
+              )}
+            </div>
+          </main>
+        )}
 
         <footer className="mt-10 text-center font-sans text-xs text-forest/60">
           {t.footer}
@@ -212,18 +259,20 @@ export default function App() {
         </footer>
       </div>
 
-      <CustomizePanel
-        open={panelOpen}
-        onClose={() => setPanelOpen(false)}
-        tree={tree}
-        user={user}
-        theme={theme}
-        lang={lang}
-        onSetTheme={setTheme}
-        onUpdateTree={updateTree}
-        onBuyStars={handleBuyStars}
-        onUnlockPremium={handleUnlockPremium}
-      />
+      {!isSharedView && (
+        <CustomizePanel
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          tree={tree}
+          user={user}
+          theme={theme}
+          lang={lang}
+          onSetTheme={setTheme}
+          onUpdateTree={updateTree}
+          onBuyStars={handleBuyStars}
+          onUnlockPremium={handleUnlockPremium}
+        />
+      )}
     </div>
   );
 }
