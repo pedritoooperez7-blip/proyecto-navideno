@@ -2,13 +2,12 @@ import { Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ChristmasTree from './ChristmasTree';
 
-export default function Scene({ t }) {
+export default function Scene({ t, theme, lightIntensity }) {
   const [ready, setReady] = useState(false);
 
   return (
     <div
       className="relative h-[360px] w-full sm:h-[460px]"
-      // Evita que el gesto táctil haga scroll mientras se gira el árbol
       style={{ touchAction: 'none' }}
     >
       {!ready && (
@@ -29,7 +28,7 @@ export default function Scene({ t }) {
         onCreated={() => setReady(true)}
       >
         <Suspense fallback={null}>
-          <ChristmasTree />
+          <ChristmasTree theme={theme} lightIntensity={lightIntensity} />
         </Suspense>
       </Canvas>
     </div>

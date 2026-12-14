@@ -2,12 +2,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 
-// Colores y capas del árbol: cámbialos aquí
-const GREEN = '#1f4d3a';
-const GOLD = '#c9a85c';
-const BALL_COLORS = ['#b8893b', '#8f2a2a', '#c9a85c', '#e8dcc4'];
-const LIGHT_COLOR = '#ffd98a';
-
 const TIERS = [
   { y: 0.25, r: 1.35, h: 1.5 },
   { y: 0.95, r: 1.1, h: 1.3 },
@@ -18,11 +12,16 @@ const TIERS = [
 const GROUP_Y = -0.3;
 const TARGET = [0, 0.8, 0];
 
-export default function ChristmasTree() {
+export default function ChristmasTree({ theme, lightIntensity = 1 }) {
   const controlsRef = useRef(null);
   const lightMats = useRef([]);
 
-  // Genera adornos y luces sobre la superficie de cada capa
+  const treeColor = theme?.treeColor || '#1f4d3a';
+  const ornamentColors = theme?.ornamentColors || ['#b8893b', '#8f2a2a', '#c9a85c', '#e8dcc4'];
+  const lightColor = theme?.lightColor || '#ffd98a';
+  const starColor = theme?.starColor || '#c9a85c';
+
+  // Genera adornos y luces (se regenera si cambian los colores del tema)
   const decorations = useMemo(() => {
     const items = [];
     let lightIndex = 0;
@@ -45,7 +44,7 @@ export default function ChristmasTree() {
           items.push({
             type: 'ball',
             pos,
-            color: BALL_COLORS[Math.floor(Math.random() * BALL_COLORS.length)],
+            color: ornamentColors[Math.floor(Math.random() * ornamentColors.length)],
             scale: 0.09 + Math.random() * 0.04,
           });
         }
@@ -53,15 +52,15 @@ export default function ChristmasTree() {
     });
 
     return { items, lightCount: lightIndex };
-  }, []);
+  }, [ornamentColors.join(',')]);
 
-  // Parpadeo suave de las luces
+  // Parpadeo suave de las luces (respeta lightIntensity)
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
     lightMats.current.forEach((mat, i) => {
       if (!mat) return;
       const wave = Math.sin(time * 2.2 + i * 1.7);
-      mat.emissiveIntensity = 0.4 + 1.2 * wave * wave;
+      mat.emissiveIntensity = (0.35 + 1.1 * wave * wave) * lightIntensity;
     });
   });
 
@@ -92,9 +91,9 @@ export default function ChristmasTree() {
 
   return (
     <>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 5, 4]} intensity={1.1} color="#fff4e0" castShadow />
-      <pointLight position={[-2, 2, 3]} intensity={0.6} color="#ffd9a0" />
+      <ambientLight intensity={0.65} />
+      <directionalLight position={[3, 5, 4]} intensity={1.05} color="#fff4e0" castShadow />
+      <pointLight position={[-2, 2, 3]} intensity={0.55 * lightIntensity} color={lightColor} />
 
       <group position={[0, GROUP_Y, 0]}>
         {/* Tronco */}
@@ -103,11 +102,11 @@ export default function ChristmasTree() {
           <meshStandardMaterial color="#6b4a2e" roughness={0.9} />
         </mesh>
 
-        {/* Capas */}
+        {/* Capas del árbol */}
         {TIERS.map((tier, i) => (
           <mesh key={i} position={[0, tier.y, 0]} castShadow>
             <coneGeometry args={[tier.r, tier.h, 24]} />
-            <meshStandardMaterial color={GREEN} roughness={0.7} />
+            <meshStandardMaterial color={treeColor} roughness={0.7} />
           </mesh>
         ))}
 
@@ -115,11 +114,11 @@ export default function ChristmasTree() {
         <mesh position={[0, 2.7, 0]}>
           <octahedronGeometry args={[0.22, 0]} />
           <meshStandardMaterial
-            color={GOLD}
+            color={starColor}
             metalness={0.8}
             roughness={0.25}
-            emissive="#f5c96a"
-            emissiveIntensity={0.4}
+            emissive={starColor}
+            emissiveIntensity={0.35 * lightIntensity}
           />
         </mesh>
 
@@ -136,14 +135,13 @@ export default function ChristmasTree() {
               <meshStandardMaterial
                 ref={(el) => (lightMats.current[item.idx] = el)}
                 color="#ffffff"
-                emissive={LIGHT_COLOR}
+                emissive={lightColor}
                 emissiveIntensity={1}
               />
             </mesh>
           )
         )}
 
-        {/* Base con sombra suave */}
         <ContactShadows
           position={[0, -0.82, 0]}
           opacity={0.35}
@@ -163,7 +161,6 @@ export default function ChristmasTree() {
         rotateSpeed={0.6}
         autoRotate
         autoRotateSpeed={1.2}
-        // Limita la inclinación: el árbol nunca se da la vuelta ni sale de la vista
         minPolarAngle={Math.PI * 0.36}
         maxPolarAngle={Math.PI * 0.52}
       />

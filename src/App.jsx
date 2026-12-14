@@ -4,7 +4,9 @@ import Header from './components/Header';
 import Scene from './components/Scene';
 import FallbackTree from './components/FallbackTree';
 import Snow from './components/Snow';
+import CustomizePanel from './components/CustomizePanel';
 import useWebGL from './hooks/useWebGL';
+import useTreeStore from './hooks/useTreeStore';
 import { texts } from './i18n';
 
 const primaryBtn =
@@ -19,13 +21,23 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState('');
-  const [message, setMessage] = useState('');
+  const [statusMsg, setStatusMsg] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const hasWebGL = useWebGL();
   const t = texts[lang];
   const audioRef = useRef(null);
 
-  // Música opcional: si no existe el archivo, simplemente no suena.
+  const {
+    tree,
+    user,
+    theme,
+    updateTree,
+    setTheme,
+    buyStars,
+    unlockPremium,
+  } = useTreeStore();
+
   useEffect(() => {
     const audio = new Audio('/music/villancico.mp3');
     audio.loop = true;
@@ -51,7 +63,26 @@ export default function App() {
 
   const handleCodeSubmit = (e) => {
     e.preventDefault();
-    setMessage(code.trim() ? t.codeOk : t.codeEmpty);
+    setStatusMsg(code.trim() ? t.codeOk : t.codeEmpty);
+  };
+
+  const handleBuyStars = (pack) => {
+    buyStars(pack);
+    setStatusMsg(
+      lang === 'es'
+        ? `+${pack.stars} estrellas añadidas (simulado)`
+        : `+${pack.stars} stars added (simulated)`
+    );
+  };
+
+  const handleUnlockPremium = () => {
+    // Simulación: desbloqueamos Premium gastando estrellas o directamente
+    unlockPremium();
+    setStatusMsg(
+      lang === 'es'
+        ? 'Premium desbloqueado (simulado). ¡Disfruta de todos los temas!'
+        : 'Premium unlocked (simulated). Enjoy all themes!'
+    );
   };
 
   return (
@@ -68,6 +99,8 @@ export default function App() {
           helpOpen={helpOpen}
           onToggleHelp={() => setHelpOpen((o) => !o)}
           helpText={t.helpText}
+          stars={user.stars}
+          onOpenStars={() => setPanelOpen(true)}
         />
 
         <main className="flex flex-1 flex-col items-center text-center">
@@ -83,12 +116,31 @@ export default function App() {
             </p>
           </section>
 
-          <div className="mt-6 w-full max-w-xl animate-fadeUp [animation-delay:150ms]">
-            {hasWebGL ? <Scene t={t} /> : <FallbackTree t={t} />}
+          {/* Mensaje del árbol */}
+          {tree.message && (
+            <p className="mt-4 max-w-sm rounded-2xl bg-white/60 px-4 py-2 text-sm italic text-forest/80 animate-fadeUp">
+              “{tree.message}”
+            </p>
+          )}
+
+          <div className="mt-4 w-full max-w-xl animate-fadeUp [animation-delay:150ms]">
+            {hasWebGL ? (
+              <Scene
+                t={t}
+                theme={theme}
+                lightIntensity={tree.lightIntensity}
+              />
+            ) : (
+              <FallbackTree t={t} />
+            )}
           </div>
 
           <div className="mt-6 flex w-full flex-col items-center gap-4 animate-fadeUp [animation-delay:300ms]">
-            <button type="button" className={primaryBtn}>
+            <button
+              type="button"
+              className={primaryBtn}
+              onClick={() => setPanelOpen(true)}
+            >
               <Sparkles size={18} aria-hidden="true" />
               {t.cta}
             </button>
@@ -105,7 +157,6 @@ export default function App() {
                 {t.code}
               </button>
 
-              {/* Sustituye la URL por tu enlace real de donación */}
               <a
                 href="https://example.com/donar"
                 target="_blank"
@@ -143,9 +194,9 @@ export default function App() {
               </form>
             )}
 
-            {message && (
+            {statusMsg && (
               <p role="status" className="text-sm text-forest/80">
-                {message}
+                {statusMsg}
               </p>
             )}
           </div>
@@ -153,8 +204,26 @@ export default function App() {
 
         <footer className="mt-10 text-center font-sans text-xs text-forest/60">
           {t.footer}
+          {user.isPremium && (
+            <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-medium text-[#8a6a2f]">
+              Premium
+            </span>
+          )}
         </footer>
       </div>
+
+      <CustomizePanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        tree={tree}
+        user={user}
+        theme={theme}
+        lang={lang}
+        onSetTheme={setTheme}
+        onUpdateTree={updateTree}
+        onBuyStars={handleBuyStars}
+        onUnlockPremium={handleUnlockPremium}
+      />
     </div>
   );
 }
