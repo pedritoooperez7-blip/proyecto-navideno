@@ -63,9 +63,20 @@ export default function SharedView({
 
       <div className="mt-4 w-full max-w-xl">
         {hasWebGL ? (
-          <Scene t={t} theme={theme} lightIntensity={tree.lightIntensity} />
+          <Scene
+            t={t}
+            theme={theme}
+            lightIntensity={tree.lightIntensity}
+            ornamentDensity={tree.ornamentDensity}
+            starStyle={tree.starStyle}
+          />
         ) : (
           <FallbackTree t={t} />
+        )}
+        {tree.showWatermark !== false && (
+          <p className="mt-1 font-sans text-xs uppercase tracking-[0.28em] text-forest/35">
+            Navidad Lumen
+          </p>
         )}
       </div>
 

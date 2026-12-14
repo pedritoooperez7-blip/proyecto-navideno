@@ -2,7 +2,7 @@ import { Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ChristmasTree from './ChristmasTree';
 
-export default function Scene({ t, theme, lightIntensity }) {
+export default function Scene({ t, theme, lightIntensity, ornamentDensity, starStyle }) {
   const [ready, setReady] = useState(false);
 
   return (
@@ -28,7 +28,12 @@ export default function Scene({ t, theme, lightIntensity }) {
         onCreated={() => setReady(true)}
       >
         <Suspense fallback={null}>
-          <ChristmasTree theme={theme} lightIntensity={lightIntensity} />
+          <ChristmasTree
+            theme={theme}
+            lightIntensity={lightIntensity}
+            ornamentDensity={ornamentDensity}
+            starStyle={starStyle}
+          />
         </Suspense>
       </Canvas>
     </div>

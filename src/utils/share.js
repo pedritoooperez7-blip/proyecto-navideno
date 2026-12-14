@@ -6,6 +6,9 @@ export function encodeTree(tree) {
       t: tree.theme,
       m: tree.message || '',
       li: tree.lightIntensity ?? 1,
+      d: tree.ornamentDensity === 'dense' ? 1 : 0,
+      s: tree.starStyle === 'sparkle' ? 1 : 0,
+      w: tree.showWatermark === false ? 0 : 1,
     };
     const json = JSON.stringify(payload);
     // base64 url-safe
@@ -27,6 +30,9 @@ export function decodeTree(encoded) {
       theme: data.t || 'classic',
       message: data.m || '',
       lightIntensity: typeof data.li === 'number' ? data.li : 1,
+      ornamentDensity: data.d === 1 ? 'dense' : 'normal',
+      starStyle: data.s === 1 ? 'sparkle' : 'simple',
+      showWatermark: data.w !== 0,
     };
   } catch {
     return null;

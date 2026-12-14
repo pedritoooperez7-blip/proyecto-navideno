@@ -1,4 +1,4 @@
-import { CircleHelp, Gift, Volume2, VolumeX, Star } from 'lucide-react';
+import { CircleHelp, Gift, Volume2, VolumeX } from 'lucide-react';
 
 const iconBtn =
   'flex h-10 w-10 items-center justify-center rounded-full border border-forest/15 bg-white/60 text-forest transition hover:border-gold hover:bg-white hover:text-[#8a6a2f] active:scale-95';
@@ -12,8 +12,8 @@ export default function Header({
   helpOpen,
   onToggleHelp,
   helpText,
-  stars = 0,
-  onOpenStars,
+  plan = 'lumen',
+  onOpenMembership,
 }) {
   return (
     <header className="pt-5 sm:pt-7">
@@ -26,15 +26,12 @@ export default function Header({
         </a>
 
         <nav aria-label="Controles" className="flex items-center gap-2">
-          {/* Saldo de estrellas */}
           <button
             type="button"
-            onClick={onOpenStars}
-            className="flex h-10 items-center gap-1.5 rounded-full border border-forest/15 bg-white/60 px-3 text-sm font-medium text-forest transition hover:border-gold hover:bg-white"
-            aria-label={`${stars} estrellas`}
+            onClick={onOpenMembership}
+            className="flex h-10 items-center rounded-full border border-forest/15 bg-white/60 px-3 font-sans text-xs uppercase tracking-[0.16em] text-forest transition hover:border-gold hover:bg-white"
           >
-            <Star size={15} className="fill-gold text-gold" />
-            <span>{stars}</span>
+            {plan === 'atelier' ? 'Atelier' : 'Lumen'}
           </button>
 
           <button

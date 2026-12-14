@@ -12,7 +12,12 @@ const TIERS = [
 const GROUP_Y = -0.3;
 const TARGET = [0, 0.8, 0];
 
-export default function ChristmasTree({ theme, lightIntensity = 1 }) {
+export default function ChristmasTree({
+  theme,
+  lightIntensity = 1,
+  ornamentDensity = 'normal',
+  starStyle = 'simple',
+}) {
   const controlsRef = useRef(null);
   const lightMats = useRef([]);
 
@@ -26,8 +31,10 @@ export default function ChristmasTree({ theme, lightIntensity = 1 }) {
     const items = [];
     let lightIndex = 0;
 
+    const dense = ornamentDensity === 'dense';
+
     TIERS.forEach((tier, ti) => {
-      const count = 10 - ti * 2;
+      const count = (dense ? 16 : 10) - ti * 2;
       for (let i = 0; i < count; i++) {
         const t = 0.15 + Math.random() * 0.7;
         const angle = (i / count) * Math.PI * 2 + ti * 0.5 + Math.random() * 0.3;
@@ -52,7 +59,7 @@ export default function ChristmasTree({ theme, lightIntensity = 1 }) {
     });
 
     return { items, lightCount: lightIndex };
-  }, [ornamentColors.join(',')]);
+  }, [ornamentColors.join(','), ornamentDensity]);
 
   // Parpadeo suave de las luces (respeta lightIntensity)
   useFrame(({ clock }) => {
@@ -111,16 +118,24 @@ export default function ChristmasTree({ theme, lightIntensity = 1 }) {
         ))}
 
         {/* Estrella */}
-        <mesh position={[0, 2.7, 0]}>
+        <mesh position={[0, 2.7, 0]} scale={starStyle === 'sparkle' ? 1.25 : 1}>
           <octahedronGeometry args={[0.22, 0]} />
           <meshStandardMaterial
             color={starColor}
             metalness={0.8}
             roughness={0.25}
             emissive={starColor}
-            emissiveIntensity={0.35 * lightIntensity}
+            emissiveIntensity={(starStyle === 'sparkle' ? 0.7 : 0.35) * lightIntensity}
           />
         </mesh>
+        {starStyle === 'sparkle' && (
+          <pointLight
+            position={[0, 2.7, 0.2]}
+            intensity={0.9 * lightIntensity}
+            color={starColor}
+            distance={4}
+          />
+        )}
 
         {/* Adornos y luces */}
         {decorations.items.map((item, i) =>

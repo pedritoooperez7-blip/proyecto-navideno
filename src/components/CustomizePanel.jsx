@@ -1,5 +1,6 @@
-import { X, Lock, Star, Sparkles, MessageSquare } from 'lucide-react';
+import { X, Lock, Sparkles, MessageSquare } from 'lucide-react';
 import { THEMES } from '../store/treeConfig';
+import { LIMITS } from '../store/membership';
 
 export default function CustomizePanel({
   open,
@@ -10,8 +11,7 @@ export default function CustomizePanel({
   lang,
   onSetTheme,
   onUpdateTree,
-  onBuyStars,
-  onUnlockPremium,
+  onOpenMembership,
 }) {
   if (!open) return null;
 
@@ -21,29 +21,29 @@ export default function CustomizePanel({
         themes: 'Temas',
         message: 'Mensaje',
         messagePh: 'Escribe un deseo o dedicatoria…',
-        free: 'Gratis',
-        premium: 'Premium',
-        unlock: 'Desbloquear Premium',
-        stars: 'Estrellas',
-        buyStars: 'Comprar estrellas',
+        free: 'Incluido',
+        premium: 'Atelier',
+        membership: 'Ver Atelier',
         intensity: 'Intensidad de luces',
+        intensityHint: 'El brillo alto es de Atelier.',
         save: 'Guardar y cerrar',
-        premiumHint: 'Las opciones con candado requieren Premium o estrellas.',
+        premiumHint: 'Los temas con candado pertenecen a Atelier.',
       }
     : {
         title: 'Customize your tree',
         themes: 'Themes',
         message: 'Message',
         messagePh: 'Write a wish or dedication…',
-        free: 'Free',
-        premium: 'Premium',
-        unlock: 'Unlock Premium',
-        stars: 'Stars',
-        buyStars: 'Buy stars',
+        free: 'Included',
+        premium: 'Atelier',
+        membership: 'See Atelier',
         intensity: 'Light intensity',
+        intensityHint: 'The brighter range belongs to Atelier.',
         save: 'Save & close',
-        premiumHint: 'Options with a lock require Premium or stars.',
+        premiumHint: 'Locked themes belong to Atelier.',
       };
+
+  const limits = user.isPremium ? LIMITS.atelier : LIMITS.lumen;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -69,24 +69,6 @@ export default function CustomizePanel({
         </div>
 
         <div className="space-y-6 p-5">
-          {/* Saldo de estrellas */}
-          <div className="flex items-center justify-between rounded-2xl bg-white/70 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Star size={18} className="text-gold fill-gold" />
-              <span className="text-sm font-medium text-forest">
-                {user.stars} {t.stars}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onBuyStars({ id: 'pack25', stars: 25, price: 2.99 })}
-              className="rounded-full bg-forest px-3 py-1.5 text-xs font-medium text-cream transition hover:bg-[#173b2c]"
-            >
-              {t.buyStars}
-            </button>
-          </div>
-
-          {/* Temas */}
           <section>
             <h3 className="mb-3 text-sm font-medium uppercase tracking-wider text-forest/60">
               {t.themes}
@@ -101,7 +83,10 @@ export default function CustomizePanel({
                     key={th.id}
                     type="button"
                     onClick={() => {
-                      if (isLocked) return;
+                      if (isLocked) {
+                        onOpenMembership();
+                        return;
+                      }
                       onSetTheme(th.id);
                     }}
                     className={`relative flex flex-col items-center gap-2 rounded-2xl border p-3 text-center transition ${
@@ -146,14 +131,14 @@ export default function CustomizePanel({
             <textarea
               value={tree.message}
               onChange={(e) =>
-                onUpdateTree({ message: e.target.value.slice(0, 80) })
+                onUpdateTree({ message: e.target.value.slice(0, limits.message) })
               }
               placeholder={t.messagePh}
               rows={2}
               className="w-full resize-none rounded-2xl border border-forest/15 bg-white/80 px-4 py-3 text-sm text-forest outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20"
             />
             <p className="mt-1 text-right text-xs text-forest/40">
-              {tree.message.length}/80
+              {tree.message.length}/{limits.message}
             </p>
           </section>
 
@@ -165,27 +150,29 @@ export default function CustomizePanel({
             <input
               type="range"
               min={0.4}
-              max={1.8}
-              step={0.1}
-              value={tree.lightIntensity}
+              max={limits.intensity}
+              step={0.05}
+              value={Math.min(tree.lightIntensity, limits.intensity)}
               onChange={(e) =>
                 onUpdateTree({ lightIntensity: parseFloat(e.target.value) })
               }
               className="w-full accent-forest"
             />
+            {!user.isPremium && (
+              <p className="mt-2 text-xs text-forest/50">{t.intensityHint}</p>
+            )}
           </section>
 
           {/* Premium CTA */}
           {!user.isPremium && (
-            <div className="rounded-2xl border border-gold/30 bg-gradient-to-br from-[#fff8e7] to-[#f5e6c8] p-4">
-              <p className="mb-3 text-sm text-forest/80">{t.premiumHint}</p>
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-forest/10 bg-white/70 px-4 py-3">
+              <p className="text-sm text-forest/75">{t.premiumHint}</p>
               <button
                 type="button"
-                onClick={onUnlockPremium}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-4 py-2.5 text-sm font-medium text-cream transition hover:bg-[#173b2c]"
+                onClick={onOpenMembership}
+                className="shrink-0 rounded-full bg-forest px-4 py-2 text-xs font-medium text-cream"
               >
-                <Lock size={14} />
-                {t.unlock}
+                {t.membership}
               </button>
             </div>
           )}

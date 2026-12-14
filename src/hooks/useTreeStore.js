@@ -1,20 +1,33 @@
 import { useState, useEffect, useCallback } from 'react';
 import { DEFAULT_TREE, DEFAULT_USER, getTheme } from '../store/treeConfig';
+import { ATELIER_STARS, LIMITS, makeMemberNumber } from '../store/membership';
 import { getSharedTreeFromUrl } from '../utils/share';
 
 const STORAGE_KEY = 'navidad-lumen-v1';
 
+function normalizeUser(raw = {}) {
+  const plan = raw.plan === 'atelier' || raw.isPremium ? 'atelier' : 'lumen';
+  return {
+    ...DEFAULT_USER,
+    stars: typeof raw.stars === 'number' ? raw.stars : DEFAULT_USER.stars,
+    plan,
+    isPremium: plan === 'atelier',
+    member: raw.member || null,
+    treesCreated: raw.treesCreated || 0,
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { tree: { ...DEFAULT_TREE }, user: { ...DEFAULT_USER } };
+    if (!raw) return { tree: { ...DEFAULT_TREE }, user: normalizeUser() };
     const parsed = JSON.parse(raw);
     return {
       tree: { ...DEFAULT_TREE, ...parsed.tree },
-      user: { ...DEFAULT_USER, ...parsed.user },
+      user: normalizeUser(parsed.user),
     };
   } catch {
-    return { tree: { ...DEFAULT_TREE }, user: { ...DEFAULT_USER } };
+    return { tree: { ...DEFAULT_TREE }, user: normalizeUser() };
   }
 }
 
@@ -53,10 +66,6 @@ export default function useTreeStore() {
     [user.isPremium, updateTree]
   );
 
-  const addStars = useCallback((amount) => {
-    setUser((prev) => ({ ...prev, stars: prev.stars + amount }));
-  }, []);
-
   const spendStars = useCallback((amount) => {
     let success = false;
     setUser((prev) => {
@@ -67,17 +76,51 @@ export default function useTreeStore() {
     return success;
   }, []);
 
-  const unlockPremium = useCallback(() => {
-    setUser((prev) => ({ ...prev, isPremium: true }));
+  const joinAtelier = useCallback((name) => {
+    const clean = name.trim().slice(0, 40);
+    if (!clean) return false;
+
+    setUser((prev) => {
+      const alreadyGranted = Boolean(prev.member?.granted);
+      return {
+        ...prev,
+        plan: 'atelier',
+        isPremium: true,
+        stars: alreadyGranted ? prev.stars : Math.max(prev.stars, ATELIER_STARS),
+        member: {
+          name: clean,
+          number: prev.member?.number || makeMemberNumber(),
+          since: prev.member?.since || new Date().toISOString(),
+          granted: true,
+        },
+      };
+    });
+
+    setTree((prev) => ({
+      ...prev,
+      showWatermark: false,
+      ornamentDensity: 'dense',
+      starStyle: 'sparkle',
+    }));
+    return true;
   }, []);
 
-  const buyStars = useCallback(
-    (pack) => {
-      addStars(pack.stars);
-      return true;
-    },
-    [addStars]
-  );
+  const leaveAtelier = useCallback(() => {
+    setUser((prev) => ({
+      ...prev,
+      plan: 'lumen',
+      isPremium: false,
+    }));
+    setTree((prev) => ({
+      ...prev,
+      theme: getTheme(prev.theme).premium ? 'classic' : prev.theme,
+      showWatermark: true,
+      ornamentDensity: 'normal',
+      starStyle: 'simple',
+      lightIntensity: Math.min(prev.lightIntensity ?? 1, LIMITS.lumen.intensity),
+      message: (prev.message || '').slice(0, LIMITS.lumen.message),
+    }));
+  }, []);
 
   const exitSharedView = useCallback(() => {
     // Volvemos al árbol del usuario
@@ -97,10 +140,9 @@ export default function useTreeStore() {
     isSharedView,
     updateTree,
     setTheme,
-    addStars,
     spendStars,
-    unlockPremium,
-    buyStars,
+    joinAtelier,
+    leaveAtelier,
     exitSharedView,
   };
 }

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyRound, Heart, Sparkles, Share2 } from 'lucide-react';
+import { KeyRound, Sparkles, Share2 } from 'lucide-react';
 import Header from './components/Header';
 import Scene from './components/Scene';
 import FallbackTree from './components/FallbackTree';
 import Snow from './components/Snow';
 import CustomizePanel from './components/CustomizePanel';
+import MembershipSheet from './components/MembershipSheet';
 import SharedView from './components/SharedView';
 import useWebGL from './hooks/useWebGL';
 import useTreeStore from './hooks/useTreeStore';
 import { buildShareUrl } from './utils/share';
+import { isAtelierCode } from './store/membership';
 import { texts } from './i18n';
 
 const primaryBtn =
@@ -25,6 +27,8 @@ export default function App() {
   const [code, setCode] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
   const [panelOpen, setPanelOpen] = useState(false);
+  const [membershipOpen, setMembershipOpen] = useState(false);
+  const [inviteReady, setInviteReady] = useState(false);
 
   const hasWebGL = useWebGL();
   const t = texts[lang];
@@ -38,8 +42,8 @@ export default function App() {
     updateTree,
     setTheme,
     spendStars,
-    buyStars,
-    unlockPremium,
+    joinAtelier,
+    leaveAtelier,
     exitSharedView,
   } = useTreeStore();
 
@@ -68,25 +72,24 @@ export default function App() {
 
   const handleCodeSubmit = (e) => {
     e.preventDefault();
-    setStatusMsg(code.trim() ? t.codeOk : t.codeEmpty);
+    const value = code.trim();
+    if (!value) {
+      setStatusMsg(t.codeEmpty);
+      return;
+    }
+    if (isAtelierCode(value)) {
+      setInviteReady(true);
+      setMembershipOpen(true);
+      setStatusMsg(t.codeOk);
+      return;
+    }
+    setStatusMsg(t.codeBad);
   };
 
-  const handleBuyStars = (pack) => {
-    buyStars(pack);
-    setStatusMsg(
-      lang === 'es'
-        ? `+${pack.stars} estrellas añadidas (simulado)`
-        : `+${pack.stars} stars added (simulated)`
-    );
-  };
-
-  const handleUnlockPremium = () => {
-    unlockPremium();
-    setStatusMsg(
-      lang === 'es'
-        ? 'Premium desbloqueado (simulado). ¡Disfruta de todos los temas!'
-        : 'Premium unlocked (simulated). Enjoy all themes!'
-    );
+  const openMembership = () => {
+    setPanelOpen(false);
+    setInviteReady(false);
+    setMembershipOpen(true);
   };
 
   const handleShare = async () => {
@@ -127,8 +130,8 @@ export default function App() {
           helpOpen={helpOpen}
           onToggleHelp={() => setHelpOpen((o) => !o)}
           helpText={t.helpText}
-          stars={user.stars}
-          onOpenStars={() => setPanelOpen(true)}
+          plan={user.plan}
+          onOpenMembership={openMembership}
         />
 
         {isSharedView ? (
@@ -164,9 +167,20 @@ export default function App() {
 
             <div className="mt-4 w-full max-w-xl animate-fadeUp [animation-delay:150ms]">
               {hasWebGL ? (
-                <Scene t={t} theme={theme} lightIntensity={tree.lightIntensity} />
+                <Scene
+                  t={t}
+                  theme={theme}
+                  lightIntensity={tree.lightIntensity}
+                  ornamentDensity={tree.ornamentDensity}
+                  starStyle={tree.starStyle}
+                />
               ) : (
                 <FallbackTree t={t} />
+              )}
+              {tree.showWatermark !== false && (
+                <p className="mt-1 font-sans text-xs uppercase tracking-[0.28em] text-forest/35">
+                  Navidad Lumen
+                </p>
               )}
             </div>
 
@@ -202,16 +216,6 @@ export default function App() {
                   <KeyRound size={16} aria-hidden="true" />
                   {t.code}
                 </button>
-
-                <a
-                  href="https://example.com/donar"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={secondaryBtn}
-                >
-                  <Heart size={16} aria-hidden="true" />
-                  {t.donate}
-                </a>
               </div>
 
               {codeOpen && (
@@ -251,9 +255,9 @@ export default function App() {
 
         <footer className="mt-10 text-center font-sans text-xs text-forest/60">
           {t.footer}
-          {user.isPremium && (
-            <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-medium text-[#8a6a2f]">
-              Premium
+          {user.plan === 'atelier' && (
+            <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-xs font-medium text-[#8a6a2f]">
+              Atelier
             </span>
           )}
         </footer>
@@ -269,10 +273,22 @@ export default function App() {
           lang={lang}
           onSetTheme={setTheme}
           onUpdateTree={updateTree}
-          onBuyStars={handleBuyStars}
-          onUnlockPremium={handleUnlockPremium}
+          onOpenMembership={openMembership}
         />
       )}
+
+      <MembershipSheet
+        open={membershipOpen}
+        onClose={() => {
+          setMembershipOpen(false);
+          setInviteReady(false);
+        }}
+        lang={lang}
+        user={user}
+        inviteReady={inviteReady}
+        onJoin={joinAtelier}
+        onLeave={leaveAtelier}
+      />
     </div>
   );
 }

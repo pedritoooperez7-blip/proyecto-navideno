@@ -58,8 +58,10 @@ export const DEFAULT_TREE = {
 };
 
 export const DEFAULT_USER = {
-  stars: 25, // estrellas iniciales de bienvenida
+  stars: 12,
+  plan: 'lumen',
   isPremium: false,
+  member: null,
   treesCreated: 0,
 };
 
